@@ -22,6 +22,12 @@ describe("public API", () => {
     expect(response.body.pagination.total).toBeGreaterThan(0);
   });
 
+  it("returns published package statistics", async () => {
+    const response = await request(app).get("/api/packages/stats");
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true, data: { total: 4, averageDiscountedPrice: 1261.5375, mostPopularDestination: "Banff, Canada" } });
+  });
+
   it("rejects invalid booking data", async () => {
     const response = await request(app).post("/api/booking-requests").send({ name: "x", email: "not-email", travellers: 0, items: [] });
     expect(response.status).toBe(400);

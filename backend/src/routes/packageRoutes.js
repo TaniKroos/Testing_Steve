@@ -15,6 +15,12 @@ import { bookingSchema, bookingStatusSchema, createPackageSchema, patchPackageSc
  *     responses:
  *       200:
  *         description: Paginated journey list
+ * /packages/stats:
+ *   get:
+ *     summary: Get published package statistics
+ *     responses:
+ *       200:
+ *         description: Package count, average discounted price, and most popular destination
  * /booking-requests:
  *   post:
  *     summary: Submit a booking request
@@ -88,6 +94,9 @@ async function listPackages(req, res, next, includeUnpublished = false) {
 }
 
 packageRouter.get("/packages", (req, res, next) => listPackages(req, res, next));
+packageRouter.get("/packages/stats", async (_req, res, next) => {
+  try { return res.json({ success: true, data: await packageStore.stats() }); } catch (error) { return next(error); }
+});
 packageRouter.get("/packages/:id", async (req, res, next) => {
   try {
     const item = await packageStore.get(req.params.id);

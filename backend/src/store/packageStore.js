@@ -19,6 +19,15 @@ export const packageStore = {
     return items.map(hydratePackage);
   },
   async count(where = {}) { return prisma.package.count({ where }); },
+  async stats() {
+    const packages = await prisma.package.findMany({ where: { status: "published" }, select: { price: true, discount: true, location: true, reviews: true } });
+    const total = packages.length;
+    const averageDiscountedPrice = total ? packages.reduce((sum, item) => sum + item.price * (1 - item.discount / 100), 0) / total : 0;
+    const destinations = new Map();
+    for (const item of packages) destinations.set(item.location, (destinations.get(item.location) || 0) + item.reviews);
+    const mostPopularDestination = [...destinations.entries()].sort(([locationA, reviewsA], [locationB, reviewsB]) => reviewsB - reviewsA || locationA.localeCompare(locationB))[0]?.[0] || null;
+    return { total, averageDiscountedPrice, mostPopularDestination };
+  },
   async get(id) { return hydratePackage(await prisma.package.findUnique({ where: { id } })); },
   async create(item) { return hydratePackage(await prisma.package.create({ data: serialisePackage({ ...item, id: item.id || `pkg-${randomUUID()}` }) })); },
   async update(id, changes) { try { return hydratePackage(await prisma.package.update({ where: { id }, data: serialisePackage(changes) })); } catch (error) { if (error.code === "P2025") return null; throw error; } },
